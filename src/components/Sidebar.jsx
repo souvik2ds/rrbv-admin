@@ -34,7 +34,7 @@ const Sidebar = ({ activeTab, setActiveTab }) => {
   const studentSubItems = [
     { id: 'admissions', name: 'Student Admission', icon: FileSpreadsheet },
     { id: 'student-directory', name: 'Student Directory', icon: ClipboardList },
-    { id: 'student-attendance', name: 'Daily Attendance', icon: UserCheck },
+    { id: 'admit-card', name: 'Admit Card', icon: UserCheck },
     { id: 'student-promotion', name: 'Student Promotion', icon: TrendingUp },
   ];
 

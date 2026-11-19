@@ -24,6 +24,7 @@ import ClassAttendanceReport from './pages/ClassAttendanceReport';
 import AllClassTodayAttendanceReport from './pages/AllClassTodayAttendanceReport';
 import AdminStudentAttendanceReport from './pages/AdminStudentAttendanceReport';
 import ReportCardMain from './pages/ReportCardMain';
+import AdmitCardGenerator from './pages/AdmitCardGenerator';
 import { LogOut } from 'lucide-react';
 import { apiRequest } from './api';
 
@@ -246,12 +247,9 @@ function App() {
       case 'student-directory':
         return <StudentDirectory />;
 
-      case 'student-attendance':
-        return (
-          <h1 className="text-2xl font-bold text-slate-800">
-            Daily Attendance Tracking (Coming Soon)
-          </h1>
-        );
+      case 'admit-card':
+        return <AdmitCardGenerator />;
+
 
       case 'student-promotion':
         return <StudentPromotion />;
