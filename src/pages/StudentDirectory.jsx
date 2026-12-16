@@ -65,6 +65,23 @@ const StudentDirectory = () => {
     photoUrl: ''
   });
 
+  // 🔢 Update Roll Number Modal States
+  const [isRollModalOpen, setIsRollModalOpen] = useState(false);
+  const [rollLoading, setRollLoading] = useState(false);
+  const [rollSubmitting, setRollSubmitting] = useState(false);
+  const [editingEnrollmentId, setEditingEnrollmentId] = useState(null);
+  const [rollMetaInfo, setRollMetaInfo] = useState({
+    studentName: '',
+    studentCode: '',
+    classLabel: ''
+  });
+  const [rollForm, setRollForm] = useState({
+    classroomId: '',
+    rollNumber: '',
+    admissionNumber: '',
+    admissionDate: ''
+  });
+
   // 🔄 1. Load Dropdown Metadata on Mount
   useEffect(() => {
     const loadMetadata = async () => {
@@ -236,6 +253,71 @@ const StudentDirectory = () => {
       alert(error.message || "Failed to update student details.");
     } finally {
       setUpdateSubmitting(false);
+    }
+  };
+
+  // 🔢 6. Open Update Roll Number Modal with Prefilled Enrollment Data
+  const handleOpenUpdateRoll = async (stu, e) => {
+    e.stopPropagation();
+    setActiveMenuId(null);
+    setEditingEnrollmentId(stu.id);
+    setRollMetaInfo({
+      studentName: stu.studentName || '',
+      studentCode: stu.studentCode || '',
+      classLabel: `${stu.className || ''} (${stu.section || ''})`
+    });
+    setRollForm({
+      classroomId: stu.classroomId ?? '',
+      rollNumber: stu.rollNumber ?? '',
+      admissionNumber: stu.admissionNumber ?? '',
+      admissionDate: stu.admissionDate ?? ''
+    });
+    setIsRollModalOpen(true);
+    setRollLoading(true);
+
+    try {
+      const enrollmentData = await apiRequest(`/student-enrollments/${stu.id}`, 'GET');
+      if (enrollmentData) {
+        setRollMetaInfo({
+          studentName: enrollmentData.studentName || stu.studentName || '',
+          studentCode: enrollmentData.studentCode || stu.studentCode || '',
+          classLabel: `${enrollmentData.className || stu.className || ''} (${enrollmentData.section || stu.section || ''})`
+        });
+        setRollForm({
+          classroomId: enrollmentData.classroomId ?? stu.classroomId ?? '',
+          rollNumber: enrollmentData.rollNumber ?? stu.rollNumber ?? '',
+          admissionNumber: enrollmentData.admissionNumber ?? stu.admissionNumber ?? '',
+          admissionDate: enrollmentData.admissionDate ?? stu.admissionDate ?? ''
+        });
+      }
+    } catch (error) {
+      console.error("Error fetching enrollment details for roll update:", error);
+    } finally {
+      setRollLoading(false);
+    }
+  };
+
+  // 💾 7. Handle Update Roll Number Submission (`PUT /student-enrollments/{id}`)
+  const handleRollUpdateSubmit = async (e) => {
+    e.preventDefault();
+    setRollSubmitting(true);
+    try {
+      const payload = {
+        classroomId: Number(rollForm.classroomId),
+        rollNumber: Number(rollForm.rollNumber),
+        admissionNumber: rollForm.admissionNumber,
+        admissionDate: rollForm.admissionDate
+      };
+
+      await apiRequest(`/student-enrollments/${editingEnrollmentId}`, 'PUT', payload);
+      alert("Roll number updated successfully!");
+      setIsRollModalOpen(false);
+      handleSearchSubmit(e);
+    } catch (error) {
+      console.error("Error updating roll number:", error);
+      alert(error.message || "Failed to update roll number.");
+    } finally {
+      setRollSubmitting(false);
     }
   };
 
@@ -424,6 +506,14 @@ const StudentDirectory = () => {
                             className="w-full flex items-center gap-2 px-3 py-2 text-xs text-slate-700 hover:bg-slate-50 hover:text-indigo-600 transition"
                           >
                             <Edit2 size={14} /> Edit Student Details
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={(e) => handleOpenUpdateRoll(stu, e)}
+                            className="w-full flex items-center gap-2 px-3 py-2 text-xs text-slate-700 hover:bg-slate-50 hover:text-emerald-600 transition"
+                          >
+                            <Hash size={14} /> Update Roll Number
                           </button>
 
                           <button
@@ -916,6 +1006,108 @@ const StudentDirectory = () => {
               >
                 {updateSubmitting ? <RefreshCw size={14} className="animate-spin" /> : <Save size={14} />}
                 {updateSubmitting ? 'Updating...' : 'Save Changes'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* =========================================================================
+          🔢 UPDATE ROLL NUMBER MODAL
+          ========================================================================= */}
+      {isRollModalOpen && (
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+            <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Hash size={18} className="text-emerald-400" />
+                <h3 className="font-bold text-base">Update Roll Number</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsRollModalOpen(false)}
+                className="p-1 hover:bg-slate-800 rounded text-slate-400 hover:text-white transition"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="p-6">
+              {rollLoading ? (
+                <div className="h-44 flex flex-col items-center justify-center space-y-2">
+                  <RefreshCw size={28} className="animate-spin text-emerald-600" />
+                  <p className="text-xs font-semibold text-slate-600">Loading enrollment details...</p>
+                </div>
+              ) : (
+                <form id="update-roll-form" onSubmit={handleRollUpdateSubmit} className="space-y-4 text-xs">
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1">
+                    <div className="font-bold text-slate-800">{rollMetaInfo.studentName}</div>
+                    <div className="text-[11px] text-slate-500 font-mono">
+                      Code: {rollMetaInfo.studentCode || 'N/A'} • {rollMetaInfo.classLabel}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block font-semibold text-slate-600 mb-1">Classroom ID</label>
+                    <input
+                      type="number"
+                      disabled
+                      value={rollForm.classroomId}
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-slate-100 text-slate-500 cursor-not-allowed"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-semibold text-slate-600 mb-1">Admission Number</label>
+                    <input
+                      type="text"
+                      disabled
+                      value={rollForm.admissionNumber}
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-slate-100 text-slate-500 cursor-not-allowed"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-semibold text-slate-600 mb-1">Admission Date</label>
+                    <input
+                      type="date"
+                      disabled
+                      value={rollForm.admissionDate}
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-slate-100 text-slate-500 cursor-not-allowed"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-semibold text-slate-800 mb-1">Roll Number *</label>
+                    <input
+                      type="number"
+                      required
+                      min={1}
+                      value={rollForm.rollNumber}
+                      onChange={(e) => setRollForm(prev => ({ ...prev, rollNumber: e.target.value }))}
+                      className="w-full px-3 py-2 border border-emerald-500 rounded-lg bg-white text-slate-900 font-bold outline-none focus:ring-2 focus:ring-emerald-200"
+                    />
+                  </div>
+                </form>
+              )}
+            </div>
+
+            <div className="bg-slate-50 border-t border-slate-200 px-6 py-3 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setIsRollModalOpen(false)}
+                className="px-4 py-2 border border-slate-300 rounded-lg text-slate-700 font-semibold text-xs hover:bg-slate-100 transition"
+              >
+                Cancel
+              </button>
+              <button
+                form="update-roll-form"
+                type="submit"
+                disabled={rollSubmitting || rollLoading}
+                className="px-5 py-2 bg-emerald-600 text-white font-semibold text-xs rounded-lg hover:bg-emerald-700 transition flex items-center gap-1.5 shadow disabled:opacity-50"
+              >
+                {rollSubmitting ? <RefreshCw size={14} className="animate-spin" /> : <Save size={14} />}
+                {rollSubmitting ? 'Updating...' : 'Update'}
               </button>
             </div>
           </div>
