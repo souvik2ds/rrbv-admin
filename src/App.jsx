@@ -25,6 +25,7 @@ import AllClassTodayAttendanceReport from './pages/AllClassTodayAttendanceReport
 import AdminStudentAttendanceReport from './pages/AdminStudentAttendanceReport';
 import ReportCardMain from './pages/ReportCardMain';
 import AdmitCardGenerator from './pages/AdmitCardGenerator';
+import ClassRankReport from './pages/ClassRankReport';
 import { LogOut } from 'lucide-react';
 import { apiRequest } from './api';
 
@@ -303,6 +304,9 @@ function App() {
 
       case 'report-card':
         return <ReportCardMain />;
+
+        case 'rank-card':
+                return <ClassRankReport />;
 
       case 'student-attendance-report':
         return <AdminStudentAttendanceReport />;

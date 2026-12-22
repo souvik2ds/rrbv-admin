@@ -55,6 +55,7 @@ const Sidebar = ({ activeTab, setActiveTab }) => {
   const resultSubItems = [
     { id: 'result-view', name: 'Generate Result', icon: CheckCircle2 },
     { id: 'report-card', name: 'Get/View Result', icon: Award },
+    { id: 'rank-card', name: 'Class Rank', icon: Award },
   ];
 
   // ⏰ Attendance Sub-items (ভবিষ্যতে নতুন সাব-মেনু যুক্ত করার জন্য তৈরি রাখা হলো)
