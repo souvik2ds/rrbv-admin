@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Search, Trophy, AlertCircle, X, RefreshCw, Users
+  Search, Trophy, AlertCircle, X, RefreshCw, Users, Download
 } from 'lucide-react';
 import { apiRequest } from '../api';
 
-const EXAM_OPTIONS = [
+  const EXAM_OPTIONS = [
   { value: 'FIRST_TERM', label: 'First Term' },
   { value: 'SECOND_TERM', label: 'Second Term' },
   { value: 'THIRD_TERM', label: 'Third Term' }
@@ -96,6 +96,210 @@ const ClassRankReport = () => {
     if (rank === 2) return 'bg-slate-200 text-slate-800 border border-slate-300';
     if (rank === 3) return 'bg-orange-100 text-orange-800 border border-orange-300';
     return 'bg-emerald-50 text-emerald-700 border border-emerald-200';
+  };
+
+  // 3. Download PDF Handler (Print-friendly formatted PDF report)
+  const handleDownloadPdf = () => {
+    if (reports.length === 0) return;
+
+    const yearObj = academicYears.find(
+      (ay) => String(ay.id) === String(selectedAcademicYear)
+    );
+    const classroomObj = classrooms.find(
+      (cls) => String(cls.id) === String(selectedClassroom)
+    );
+    const examObj = EXAM_OPTIONS.find(
+      (ex) => ex.value === selectedExamType
+    );
+
+    const sessionLabel = yearObj ? yearObj.name : '-';
+    const classroomLabel = classroomObj
+      ? `${classroomObj.name}${classroomObj.section ? ` (Sec: ${classroomObj.section})` : ''}`
+      : '-';
+    const examLabel = examObj ? examObj.label : selectedExamType;
+    const generatedDate = new Date().toLocaleDateString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric'
+    });
+
+    const escapeHtml = (value) =>
+      String(value ?? '-')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+
+    const rowsHtml = reports
+      .map(
+        (student) => `
+        <tr>
+          <td class="center bold">${student.examRank != null ? `#${student.examRank}` : '-'}</td>
+          <td class="center mono">${escapeHtml(student.currentRollNumber)}</td>
+          <td class="bold">${escapeHtml(student.studentName)}</td>
+          <td>${escapeHtml(student.fatherName)}</td>
+          <td>${escapeHtml(student.motherName)}</td>
+          <td>${escapeHtml(student.className)}${student.section ? ` (Sec: ${escapeHtml(student.section)})` : ''}</td>
+          <td class="right mono">${escapeHtml(student.totalMarksObtained)}</td>
+          <td class="right mono">${escapeHtml(student.totalMaxMarks)}</td>
+          <td class="center bold pct">${calculatePercentage(student.totalMarksObtained, student.totalMaxMarks)}</td>
+        </tr>`
+      )
+      .join('');
+
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+      setMessage({
+        type: 'error',
+        text: 'Popup blocked. Please allow popups to download the PDF.'
+      });
+      return;
+    }
+
+    printWindow.document.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta charset="utf-8" />
+          <title>Class Rank Report - ${escapeHtml(classroomLabel)} - ${escapeHtml(examLabel)}</title>
+          <style>
+            @page {
+              size: A4 landscape;
+              margin: 14mm;
+            }
+            * {
+              box-sizing: border-box;
+            }
+            body {
+              font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+              color: #0f172a;
+              margin: 0;
+              padding: 0;
+              font-size: 12px;
+            }
+            .header {
+              text-align: center;
+              border-bottom: 2px solid #059669;
+              padding-bottom: 10px;
+              margin-bottom: 14px;
+            }
+            .header h1 {
+              margin: 0;
+              font-size: 20px;
+              color: #0f172a;
+              letter-spacing: 0.4px;
+              text-transform: uppercase;
+            }
+            .meta {
+              display: flex;
+              flex-wrap: wrap;
+              justify-content: space-between;
+              background: #f8fafc;
+              border: 1px solid #cbd5e1;
+              border-radius: 6px;
+              padding: 8px 14px;
+              margin-bottom: 14px;
+              font-size: 12px;
+            }
+            .meta div {
+              margin: 2px 12px 2px 0;
+            }
+            .meta span.label {
+              font-weight: 700;
+              color: #475569;
+              text-transform: uppercase;
+              font-size: 10px;
+              margin-right: 4px;
+            }
+            table {
+              width: 100%;
+              border-collapse: collapse;
+            }
+            thead th {
+              background-color: #059669;
+              color: #ffffff;
+              font-size: 10.5px;
+              text-transform: uppercase;
+              letter-spacing: 0.4px;
+              padding: 8px 10px;
+              border: 1px solid #047857;
+              text-align: left;
+            }
+            tbody td {
+              padding: 7px 10px;
+              border: 1px solid #cbd5e1;
+              font-size: 11.5px;
+            }
+            tbody tr:nth-child(even) {
+              background-color: #f8fafc;
+            }
+            .center { text-align: center; }
+            .right { text-align: right; }
+            .bold { font-weight: 700; }
+            .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+            .pct { color: #047857; }
+            .footer {
+              margin-top: 14px;
+              display: flex;
+              justify-content: space-between;
+              font-size: 10.5px;
+              color: #64748b;
+            }
+            @media print {
+              thead { display: table-header-group; }
+              tr { page-break-inside: avoid; }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <h1>Class Rank Report</h1>
+          </div>
+
+          <div class="meta">
+            <div><span class="label">Academic Session:</span><strong>${escapeHtml(sessionLabel)}</strong></div>
+            <div><span class="label">Classroom:</span><strong>${escapeHtml(classroomLabel)}</strong></div>
+            <div><span class="label">Exam:</span><strong>${escapeHtml(examLabel)}</strong></div>
+            <div><span class="label">Total Students:</span><strong>${reports.length}</strong></div>
+          </div>
+
+          <table>
+            <thead>
+              <tr>
+                <th class="center">Rank</th>
+                <th class="center">Roll No.</th>
+                <th>Student Name</th>
+                <th>Father's Name</th>
+                <th>Mother's Name</th>
+                <th>Class / Section</th>
+                <th class="right">Marks Obtained</th>
+                <th class="right">Total Max Marks</th>
+                <th class="center">Percentage</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml}
+            </tbody>
+          </table>
+
+          <div class="footer">
+            <span>Generated on: ${escapeHtml(generatedDate)}</span>
+            <span>Total Records: ${reports.length}</span>
+          </div>
+
+          <script>
+            window.onload = function () {
+              window.print();
+              window.onafterprint = function () {
+                window.close();
+              };
+            };
+          </script>
+        </body>
+      </html>
+    `);
+
+    printWindow.document.close();
   };
 
   return (
@@ -227,14 +431,26 @@ const ClassRankReport = () => {
             )}
           </div>
 
-          {selectedAcademicYear && selectedClassroom && selectedExamType && hasSearched && (
-            <button
-              onClick={fetchClassRankReport}
-              className="text-xs text-slate-600 hover:text-slate-900 bg-white border border-slate-300 px-3 py-1 rounded-md flex items-center gap-1.5 transition"
-            >
-              <RefreshCw size={12} className={fetchLoading ? 'animate-spin' : ''} /> Refresh List
-            </button>
-          )}
+          <div className="flex items-center gap-2">
+            {reports.length > 0 && (
+              <button
+                type="button"
+                onClick={handleDownloadPdf}
+                className="text-xs text-white bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 rounded-md flex items-center gap-1.5 font-medium transition"
+              >
+                <Download size={13} /> Download PDF
+              </button>
+            )}
+
+            {selectedAcademicYear && selectedClassroom && selectedExamType && hasSearched && (
+              <button
+                onClick={fetchClassRankReport}
+                className="text-xs text-slate-600 hover:text-slate-900 bg-white border border-slate-300 px-3 py-1.5 rounded-md flex items-center gap-1.5 transition"
+              >
+                <RefreshCw size={12} className={fetchLoading ? 'animate-spin' : ''} /> Refresh List
+              </button>
+            )}
+          </div>
         </div>
 
         {fetchLoading ? (
