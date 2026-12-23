@@ -26,6 +26,7 @@ import AdminStudentAttendanceReport from './pages/AdminStudentAttendanceReport';
 import ReportCardMain from './pages/ReportCardMain';
 import AdmitCardGenerator from './pages/AdmitCardGenerator';
 import ClassRankReport from './pages/ClassRankReport';
+import ClassYearlyFeeStatus from './pages/ClassYearlyFeeStatus';
 import { LogOut } from 'lucide-react';
 import { apiRequest } from './api';
 
@@ -272,6 +273,9 @@ function App() {
 
       case 'fee-collection-report':
             return <CollectionReport />;
+
+       case 'classwise-fee-report':
+           return <ClassYearlyFeeStatus/>;
 
       case 'exam-schedule':
         return (

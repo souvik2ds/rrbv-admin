@@ -77,6 +77,16 @@ const CollectionReport = () => {
     }).format(amount || 0);
   };
 
+  // Helper function to convert month number to month name
+  const getMonthName = (monthNum) => {
+    if (!monthNum || monthNum < 1 || monthNum > 12) return 'N/A';
+    const months = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December'
+    ];
+    return months[monthNum - 1];
+  };
+
   return (
     <div className="space-y-6">
       {/* PRINT STYLES */}
@@ -303,6 +313,7 @@ const CollectionReport = () => {
                     <th className="py-3 px-4 print:py-1.5 print:px-2">Date & Time</th>
                     <th className="py-3 px-4 print:py-1.5 print:px-2">Adm No</th>
                     <th className="py-3 px-4 print:py-1.5 print:px-2">Student Name</th>
+                    <th className="py-3 px-4 print:py-1.5 print:px-2">Class / Sec / Roll</th>
                     <th className="py-3 px-4 print:py-1.5 print:px-2">Month</th>
                     <th className="py-3 px-4 print:py-1.5 print:px-2">Mode</th>
                     <th className="py-3 px-4 print:py-1.5 print:px-2">Cashier</th>
@@ -325,8 +336,13 @@ const CollectionReport = () => {
                         <td className="py-3.5 px-4 print:py-1.5 print:px-2 font-bold text-slate-800">
                           {entry.studentName || 'N/A'}
                         </td>
+                        <td className="py-3.5 px-4 print:py-1.5 print:px-2 font-medium text-slate-600">
+                          {entry.className || 'N/A'}
+                          {entry.section ? ` - ${entry.section}` : ''}
+                          {entry.rollNumber != null ? ` (Roll: ${entry.rollNumber})` : ''}
+                        </td>
                         <td className="py-3.5 px-4 print:py-1.5 print:px-2 font-semibold text-slate-600">
-                          {entry.month ? `Month ${entry.month}` : 'N/A'}
+                          {getMonthName(entry.month)}
                         </td>
                         <td className="py-3.5 px-4 print:py-1.5 print:px-2">
                           <span className="inline-block bg-slate-100 text-slate-700 font-bold px-2 py-0.5 rounded text-[10px] print:text-[8px] uppercase border border-slate-200">
@@ -346,7 +362,7 @@ const CollectionReport = () => {
                     ))
                   ) : (
                     <tr>
-                      <td colSpan="8" className="py-12 text-center text-slate-400 font-medium">
+                      <td colSpan="9" className="py-12 text-center text-slate-400 font-medium">
                         No collection records found for the selected date range.
                       </td>
                     </tr>

@@ -45,6 +45,7 @@ const Sidebar = ({ activeTab, setActiveTab }) => {
     { id: 'classwise-due-summary', name: 'Classwise Due Summary', icon: BarChart3 },
     { id: 'overall-due-summary', name: 'Overall Due Summary', icon: PieChart },
     { id: 'fee-collection-report', name: 'Fee Collection Report', icon: PieChart },
+    { id: 'classwise-fee-report', name: 'Classwise Fee Report', icon: PieChart },
   ];
 
   const examSubItems = [
